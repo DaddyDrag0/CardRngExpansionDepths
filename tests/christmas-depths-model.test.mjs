@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {CHRISTMAS_DEPTHS,christmasFloorSpeedBonus,christmasBattleSpeed,christmasBanCap,christmasMeteorShards,christmasAuraPacks,CHRISTMAS_MUTATION_STATS} from "../src/engine/christmas-depths-model.mjs";
+assert.equal(CHRISTMAS_DEPTHS.statMult,5);
+assert.equal(CHRISTMAS_DEPTHS.growthMult,3);
+for (const [f,s] of [[1,0],[999,0],[1000,1],[1999,1],[2000,2],[19999,19],[20000,20],[50000,20]]) assert.equal(christmasFloorSpeedBonus(f),s);
+assert.equal(christmasBattleSpeed({floor:20000,base:3,relic:2,structure:1,skill:999}),26);
+assert.equal(christmasBattleSpeed({floor:1000,base:3,blessing:"Song of War"}),6);
+assert.equal(christmasBattleSpeed({floor:1000,base:3,blessing:"Godlike Power"}),8);
+assert.equal(christmasBattleSpeed({floor:1000,base:3,blessing:"Empyrean"}),8);
+assert.equal(christmasBanCap(),0);
+assert.equal(christmasBanCap(5,5),10);
+assert.equal(christmasAuraPacks(200),1000);
+assert.equal(christmasMeteorShards(1,0).expected,0);
+assert.equal(christmasMeteorShards(100,100).cleared,1);
+assert.equal(christmasMeteorShards(1,20000).expected,1);
+assert.ok(Math.abs(christmasMeteorShards(1,20000).probabilityAtLeastOne-(1-(1-0.00005)**20000))<1e-10);
+assert.equal(CHRISTMAS_MUTATION_STATS["Starfall Eve"],10);
+console.log("Christmas Depths model: all assertions passed");

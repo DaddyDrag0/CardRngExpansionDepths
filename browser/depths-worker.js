@@ -42,7 +42,7 @@ function __depthsRealPlaybackTime(floor,turns,settings,deaths=0){
  // Temporary 3-minute blessings are excluded from sustained Depths timing.
  const pace=Math.max(.1,Math.min(5,Number(settings.attackAnimationScale)||1));
  // Depths recordings 2026-11-22/23 (2 decks, 7 speed setups): every speed bonus counts; see src/engine/depths-time.ts
- const speed=Math.max(.1,(vi(floor,settings.chronoShard!==false,settings.battleSpeedStructureLevel||0,settings.skillTreeBattleSpeedLevel||0,settings.chronoShardLevel||0)+base-3));
+ const speed=Math.max(.1,settings.christmasMode?base+(settings.chronoShard!==false?hi(settings.chronoShardLevel||0):0)+Ci(settings.battleSpeedStructureLevel||0)+Math.floor(Math.min(20000,Math.max(0,floor))/1000):(vi(floor,settings.chronoShard!==false,settings.battleSpeedStructureLevel||0,settings.skillTreeBattleSpeedLevel||0,settings.chronoShardLevel||0)+base-3));
  const n=Math.max(0,Number(turns)||0);
  const stages=[[0,9,1],[9,19,2],[19,39,3],[39,59,5],[59,Number.POSITIVE_INFINITY,10]];
  let attackUnits=0;
@@ -107,7 +107,7 @@ function __depthsCorrectRewards(result,runs,request){
    bountiful
   };
  }
- return result;
+ return request.christmasMode?__xRewardResult(result,runs,request):result;
 }
 function __depthsRefineBatchTime(result,runs,request){
  const times=runs.map(run=>Number(run.playbackSeconds)).filter(Number.isFinite).sort((a,b)=>a-b);
@@ -124,14 +124,14 @@ function __depthsRefineBatchTime(result,runs,request){
  result.totalSimulatedSeconds=totalTime;
  result.auraCardsPerHour=totalTime>0?totalPacks*3600/totalTime:0;
  result.timingModel="per-floor-client-playback";
- result.timingCalibrationRequired=true;result.floorOverheadSeconds=request.floorOverheadSeconds;result.cappedRuns=runs.filter(r=>r.capReached).length;
+ result.timingCalibrationRequired=true;if(result.christmasRewards)result.christmasRewards.meteorPerDay=totalTime>0?result.christmasRewards.totalMeteorExpected*86400/totalTime:0;result.floorOverheadSeconds=request.floorOverheadSeconds;result.cappedRuns=runs.filter(r=>r.capReached).length;
  return result;
 }
 function Na(loadout,opts={},progress){
  const first=Math.max(1,Math.floor(Number(opts.startFloor)||1));
  const cap=Math.max(first,Math.floor(Number(opts.floorCap)||1000000));
  const seed=Number(opts.seed)||1;
- const valid=opts.hardMode?[1,2,3,10,15,20,25]:[1,10,15,20,25];
+ const valid=opts.christmasMode?[1,2,3,10,15,20,25]:opts.hardMode?[1,2,3,10,15,20,25]:[1,10,15,20,25];
  const stride=valid.includes(Number(opts.floorStride))?Number(opts.floorStride):1;
  let last=first-1,turns=0,battles=0,playback=0;
  const unsupported=new Set;
@@ -139,7 +139,7 @@ function Na(loadout,opts={},progress){
  while(floor<=cap){
   const span=floor-last;
   const floorSeed=Pi(seed,floor);
-  const enemies=qe(floor,floorSeed,opts.bannedCardNames,opts.rebanLegacyDepths,opts.hardMode?10:1);
+  const enemies=opts.christmasMode?__xEnemiesForFloor(floor,floorSeed,opts):qe(floor,floorSeed,opts.bannedCardNames,opts.rebanLegacyDepths,opts.hardMode?10:1);
   const enemyNames=enemies.map(e=>e.card.name);
   progress?.(floor,void 0,enemyNames);
   const limited=Number.isFinite(opts.battleTurnCap),maxTurns=limited?Math.max(1,Math.floor(opts.battleTurnCap)):Number.POSITIVE_INFINITY;
@@ -177,7 +177,7 @@ function Na(loadout,opts={},progress){
  return {deathFloor:cap+1,capReached:true,floorsCleared:cap-first+1,battles,totalTurns:turns,
   floorStride:stride,sampled:stride>1,playbackSeconds:opts.timingSettings?playback:void 0,
   endingEnemies:[],runSeed:seed,trusted:unsupported.size===0,unsupportedAbilities:[...unsupported].sort()};
-}var Oa=2e4,Ri=1e4;function Wa(a){return Math.min(1e6,Math.max(1,Math.floor(Number(a)||1)))}function Ga(a,e){let s=new J(a),i=1;for(let l=0;l<=e;l++)i=Math.floor(s.next()*2147483647)||l+1;return i}function Bi(a,e=!1,s=0,i=0,l=!0,t=!1,p=0,r=0,o=.8){let n=new Set;for(let L of a)for(let m of L.unsupportedAbilities)n.add(m);let u=a.map(L=>L.deathFloor).sort((L,m)=>L-m),d=Math.floor(u.length/2),c=u.length%2?u[d]:(u[d-1]+u[d])/2,w=u[0],R=u[u.length-1],B=Math.max(1,Math.round(c)),y=Math.max(w,Math.max(1,Math.round(c*.9))),v=Math.min(R,Math.max(1,Math.round(c*1.1))),E={low:y,high:v,medianDepth:B,auraPackLow:pe(y)*(t?3:1),auraPackMedian:pe(B)*(t?3:1),auraPackHigh:pe(v)*(t?3:1)},D=t?null:{low:Me(y,e,r),median:Me(B,e,r),high:Me(v,e,r),medianDepth:B,bountiful:e},T=a.reduce((L,m)=>L+m.battles,0),A=a.reduce((L,m)=>L+m.totalTurns,0),N=T>0?A/T:0,V=fe(E.low,N,l,s,i,p,o),$=fe(E.medianDepth,N,l,s,i,p,o),U=fe(E.high,N,l,s,i,p,o),Q=$>0?E.auraPackMedian/($/3600):0;return{runs:a,averageFloor:u.reduce((L,m)=>L+m,0)/u.length,medianFloor:c,minFloor:u[0],maxFloor:u[u.length-1],estimatedFloorLow:E.low,estimatedFloorHigh:E.high,auraPackLow:E.auraPackLow,auraPackMedian:E.auraPackMedian,auraPackHigh:E.auraPackHigh,averageTurnsPerBattle:N,estimatedSecondsLow:V,estimatedSecondsMedian:$,estimatedSecondsHigh:U,auraCardsPerHour:Q,floorOverheadSeconds:o,potionRewards:D,hardMode:t,trusted:n.size===0,unsupportedAbilities:[...n].sort()}}function Fi(a,e){return Na(a.loadout,{startFloor:Wa(a.startFloor),floorCap:a.floorCap,seed:Ga(a.batchSeed,a.runIndex),battleTurnCap:Ri,throwOnBattleTurnCap:!1,bannedCardNames:a.bannedCardNames,rebanLegacyDepths:a.rebanLegacyDepths,hardMode:a.hardMode,floorStride:a.floorStride,lazyDebug:a.lazyDebug,timingSettings:a.timingSettings},e)}async function Ei(a){let e=Math.max(1,Math.floor(a.runs)),s=Math.max(1,Number(self.navigator.hardwareConcurrency)||4),i=Math.min(e,Math.max(1,Math.min(Math.max(1,Math.min(12,Number(a.parallelWorkers)||12)),s-1||1))),l=new Array(e),t=[],p=Wa(a.startFloor),r=new Array(e).fill(p),o=new Array(e).fill(0),n=new Set,u=0,d=0,c=!1;return new Promise((w,R)=>{let B=()=>{for(let D of t)D.terminate()},y=D=>{c||(c=!0,B(),R(D))},v=()=>{!c&&d===e&&(c=!0,B(),w(l))},E=D=>{if(c)return;if(u>=e){v();return}let T=u++;n.add(T);let A=p,N=0,V=[],$=0,U=null,Q=()=>{U&&clearTimeout(U),U=setTimeout(()=>{let L=N>0?` around battle turn ${N}`:"",m=V.length?` vs ${V.join(" | ")}`:"";y(new Error(`Simulation stalled on run ${T+1}/${e} near floor ${A}${L}${m}. No simulation progress for ${Oa/1e3}s. Batch seed ${a.seed}; run seed ${Ga(a.seed,T)}.`))},Oa)};Q(),D.onmessage=L=>{let m=L.data;if(m?.kind==="progress"){let _=Number(m.floor)||A,se=Math.max(0,Number(m.battleTurn)||0);Array.isArray(m.enemies)&&(V=m.enemies.map(String));let ie=_!==A,xe=!ie&&se>N;ie?(A=_,N=se,Q()):xe&&(N=se,Q()),r[T]=A,o[T]=N;let Z=[...n].map(Va=>r[Va]),_a=Z.length?Math.min(...Z):A,Ua=Z.length?Math.max(...Z):A,ke=performance.now();ke-$>=100&&($=ke,self.postMessage({kind:"progress",id:a.id,completedRuns:d,totalRuns:e,runIndex:T,floor:A,battleTurn:N||void 0,activeRuns:n.size,minActiveFloor:_a,maxActiveFloor:Ua,enemies:V}));return}if(U&&clearTimeout(U),!m?.ok){y(new Error((m?.error||"Parallel simulation worker failed")+"\nRun: "+(T+1)+"/"+e+" | Batch seed: "+a.seed+" | Run seed: "+Ga(a.seed,T)));return}l[T]=m.result,r[T]=m.result?.deathFloor||A,o[T]=0,n.delete(T),d+=1;let O=[...n].map(_=>r[_]);self.postMessage({kind:"progress",id:a.id,completedRuns:d,totalRuns:e,runIndex:T,floor:m.result?.deathFloor||A,activeRuns:n.size,minActiveFloor:O.length?Math.min(...O):void 0,maxActiveFloor:O.length?Math.max(...O):void 0}),E(D),v()},D.onerror=L=>{U&&clearTimeout(U),y(new Error(L.message||"Parallel simulation worker failed"))},D.postMessage({kind:"single-run",id:a.id,loadout:a.loadout,startFloor:p,floorCap:a.floorCap,batchSeed:a.seed,runIndex:T,bannedCardNames:a.bannedCardNames,rebanLegacyDepths:a.rebanLegacyDepths,hardMode:a.hardMode,floorStride:a.floorStride,lazyDebug:true,gemPveBonus:a.gemPveBonus,accessories:a.accessories,extraAccessorySlot:a.extraAccessorySlot,timingSettings:{chronoShard:a.chronoShard,chronoShardLevel:a.chronoShardLevel,battleSpeedStructureLevel:a.battleSpeedStructureLevel,skillTreeBattleSpeedLevel:a.skillTreeBattleSpeedLevel,floorOverheadSeconds:a.floorOverheadSeconds,baseBattleSpeed:a.baseBattleSpeed,attackAnimationScale:a.attackAnimationScale}})};try{for(let D=0;D<i;D++){let T=new Worker(self.location.href);t.push(T),E(T)}}catch(D){y(D instanceof Error?D:new Error(String(D)))}})}/* New Virtue and Mythical Weather effects — exported November 2026 descriptions. */
+}var Oa=2e4,Ri=1e4;function Wa(a){return Math.min(1e6,Math.max(1,Math.floor(Number(a)||1)))}function Ga(a,e){let s=new J(a),i=1;for(let l=0;l<=e;l++)i=Math.floor(s.next()*2147483647)||l+1;return i}function Bi(a,e=!1,s=0,i=0,l=!0,t=!1,p=0,r=0,o=.8){let n=new Set;for(let L of a)for(let m of L.unsupportedAbilities)n.add(m);let u=a.map(L=>L.deathFloor).sort((L,m)=>L-m),d=Math.floor(u.length/2),c=u.length%2?u[d]:(u[d-1]+u[d])/2,w=u[0],R=u[u.length-1],B=Math.max(1,Math.round(c)),y=Math.max(w,Math.max(1,Math.round(c*.9))),v=Math.min(R,Math.max(1,Math.round(c*1.1))),E={low:y,high:v,medianDepth:B,auraPackLow:pe(y)*(t?3:1),auraPackMedian:pe(B)*(t?3:1),auraPackHigh:pe(v)*(t?3:1)},D=t?null:{low:Me(y,e,r),median:Me(B,e,r),high:Me(v,e,r),medianDepth:B,bountiful:e},T=a.reduce((L,m)=>L+m.battles,0),A=a.reduce((L,m)=>L+m.totalTurns,0),N=T>0?A/T:0,V=fe(E.low,N,l,s,i,p,o),$=fe(E.medianDepth,N,l,s,i,p,o),U=fe(E.high,N,l,s,i,p,o),Q=$>0?E.auraPackMedian/($/3600):0;return{runs:a,averageFloor:u.reduce((L,m)=>L+m,0)/u.length,medianFloor:c,minFloor:u[0],maxFloor:u[u.length-1],estimatedFloorLow:E.low,estimatedFloorHigh:E.high,auraPackLow:E.auraPackLow,auraPackMedian:E.auraPackMedian,auraPackHigh:E.auraPackHigh,averageTurnsPerBattle:N,estimatedSecondsLow:V,estimatedSecondsMedian:$,estimatedSecondsHigh:U,auraCardsPerHour:Q,floorOverheadSeconds:o,potionRewards:D,hardMode:t,trusted:n.size===0,unsupportedAbilities:[...n].sort()}}function Fi(a,e){return Na(a.loadout,{startFloor:Wa(a.startFloor),floorCap:a.floorCap,seed:Ga(a.batchSeed,a.runIndex),battleTurnCap:Ri,throwOnBattleTurnCap:!1,bannedCardNames:a.bannedCardNames,rebanLegacyDepths:a.rebanLegacyDepths,hardMode:a.hardMode,christmasMode:a.christmasMode,christmasBanCap:a.christmasBanCap,christmasEnemyFactor:a.christmasEnemyFactor,christmasEnemyPool:a.christmasEnemyPool,floorStride:a.floorStride,lazyDebug:a.lazyDebug,timingSettings:a.timingSettings},e)}async function Ei(a){let e=Math.max(1,Math.floor(a.runs)),s=Math.max(1,Number(self.navigator.hardwareConcurrency)||4),i=Math.min(e,Math.max(1,Math.min(Math.max(1,Math.min(12,Number(a.parallelWorkers)||12)),s-1||1))),l=new Array(e),t=[],p=Wa(a.startFloor),r=new Array(e).fill(p),o=new Array(e).fill(0),n=new Set,u=0,d=0,c=!1;return new Promise((w,R)=>{let B=()=>{for(let D of t)D.terminate()},y=D=>{c||(c=!0,B(),R(D))},v=()=>{!c&&d===e&&(c=!0,B(),w(l))},E=D=>{if(c)return;if(u>=e){v();return}let T=u++;n.add(T);let A=p,N=0,V=[],$=0,U=null,Q=()=>{U&&clearTimeout(U),U=setTimeout(()=>{let L=N>0?` around battle turn ${N}`:"",m=V.length?` vs ${V.join(" | ")}`:"";y(new Error(`Simulation stalled on run ${T+1}/${e} near floor ${A}${L}${m}. No simulation progress for ${Oa/1e3}s. Batch seed ${a.seed}; run seed ${Ga(a.seed,T)}.`))},Oa)};Q(),D.onmessage=L=>{let m=L.data;if(m?.kind==="progress"){let _=Number(m.floor)||A,se=Math.max(0,Number(m.battleTurn)||0);Array.isArray(m.enemies)&&(V=m.enemies.map(String));let ie=_!==A,xe=!ie&&se>N;ie?(A=_,N=se,Q()):xe&&(N=se,Q()),r[T]=A,o[T]=N;let Z=[...n].map(Va=>r[Va]),_a=Z.length?Math.min(...Z):A,Ua=Z.length?Math.max(...Z):A,ke=performance.now();ke-$>=100&&($=ke,self.postMessage({kind:"progress",id:a.id,completedRuns:d,totalRuns:e,runIndex:T,floor:A,battleTurn:N||void 0,activeRuns:n.size,minActiveFloor:_a,maxActiveFloor:Ua,enemies:V}));return}if(U&&clearTimeout(U),!m?.ok){y(new Error((m?.error||"Parallel simulation worker failed")+"\nRun: "+(T+1)+"/"+e+" | Batch seed: "+a.seed+" | Run seed: "+Ga(a.seed,T)));return}l[T]=m.result,r[T]=m.result?.deathFloor||A,o[T]=0,n.delete(T),d+=1;let O=[...n].map(_=>r[_]);self.postMessage({kind:"progress",id:a.id,completedRuns:d,totalRuns:e,runIndex:T,floor:m.result?.deathFloor||A,activeRuns:n.size,minActiveFloor:O.length?Math.min(...O):void 0,maxActiveFloor:O.length?Math.max(...O):void 0}),E(D),v()},D.onerror=L=>{U&&clearTimeout(U),y(new Error(L.message||"Parallel simulation worker failed"))},D.postMessage({kind:"single-run",id:a.id,loadout:a.loadout,startFloor:p,floorCap:a.floorCap,batchSeed:a.seed,runIndex:T,bannedCardNames:a.bannedCardNames,rebanLegacyDepths:a.rebanLegacyDepths,hardMode:a.hardMode,christmasMode:a.christmasMode,christmasBanCap:a.christmasBanCap,christmasEnemyFactor:a.christmasEnemyFactor,christmasEnemyPool:a.christmasEnemyPool,floorStride:a.floorStride,lazyDebug:true,gemPveBonus:a.gemPveBonus,accessories:a.accessories,extraAccessorySlot:a.extraAccessorySlot,timingSettings:{christmasMode:a.christmasMode,chronoShard:a.chronoShard,chronoShardLevel:a.chronoShardLevel,battleSpeedStructureLevel:a.battleSpeedStructureLevel,skillTreeBattleSpeedLevel:a.skillTreeBattleSpeedLevel,floorOverheadSeconds:a.floorOverheadSeconds,baseBattleSpeed:a.baseBattleSpeed,attackAnimationScale:a.attackAnimationScale}})};try{for(let D=0;D<i;D++){let T=new Worker(self.location.href);t.push(T),E(T)}}catch(D){y(D instanceof Error?D:new Error(String(D)))}})}/* New Virtue and Mythical Weather effects — exported November 2026 descriptions. */
 const __v26Abilities=["Siren's Song","Sacred Purity","Gift of Prosperity","Divine Compassion","Absolute Verdict","Terrorize","Forgotten Existence","Dimensional Slip","Pridebreaker","Behind Reality","Eternal Stillness","Eternal Slumber","Sunken Kingdom","Rewrite Existence","Divine Flood","Devour the Deep","Lucid Dream","Dream Doppelgänger","Perfect Reflection","Sands of Renewal","Cracked Crown","Delayed Impact","Crushing Depths","Tireless Vanguard","Unbreakable Balance","Caught On Tape","Night City Massacre","Hack","Sandevistan"];
 for(const ability of __v26Abilities)Ma.add(ability);
 Ma.add('Drowned'); // The Drowned is a summoned normal-attacking card with no active effect.
@@ -273,12 +273,13 @@ function __nov22Final(a,e,t,n){
 }
 function __nov22Heal(a,fn){
  const watched=[];
- for(const side of ["Allies","Enemies"])for(const c of a.state.teams[side])if((c.counters.nov22MistTurns||0)>0)watched.push([c,c.hp,c.maxHp]);
+ for(const side of ["Allies","Enemies"])for(const c of a.state.teams[side])if((c.counters.nov22MistTurns||0)>0||c.counters.xNoHeal>0)watched.push([c,c.hp,c.maxHp]);
  const result=fn();
  for(const [c,hp,max] of watched){
   if(hp<=0)continue;
   const healed=c.hp-hp-Math.max(0,c.maxHp-max);
   if(healed<=0)continue;
+  if(c.counters.xNoHeal>0){c.hp-=healed;continue}
   if(c.counters.nov22MistHeal){
    c.counters.nov22MistHeal=0;const sting=c.counters.nov22MistDamage||0;
    c.hp-=healed;c.hp-=Math.min(Math.max(0,c.hp),sting);
@@ -754,6 +755,7 @@ const __xLegacy=new Map(__xReturning.map(c=>[c.name,c]));
 const __xNewNames=new Set(__xCards.map(c=>c.name));
 let __xMode=false;
 for(const c of __xCards){if(Ts.has(c.name))throw Error("Duplicate Christmas card: "+c.name);Ts.set(c.name,c)}
+for(const ability of __xAbilities)Ma.add(ability);
 for(const a of __xAuras)if(!be.some(c=>c.name===a.name))be.push(a);
 Object.assign(as,{"Snow Storm":3,"Yuletide":4,"Krampusnacht":7,"The Longest Night":8,"Starfall Eve":10});
 ia["Bag of Coal"]="xCoal";ia["Christmas Present"]="xPresent";
@@ -774,7 +776,7 @@ function __xStatus(a,c,kind,n){if(!h(c)||__xImmune(a,c))return;switch(kind){
  case "confuse":c.counters.xConfuse=Math.max(c.counters.xConfuse||0,n);break;
  case "freeze":c.counters.videoFrozen=Math.max(c.counters.videoFrozen||0,n);break;
 }}
-function __xStrike(a,e,t,m){if(!h(t)||!e||e.dead)return;const was=a.xFollowup;a.xFollowup=true;try{P(a,e,t,m)}finally{a.xFollowup=was}}
+function __xStrike(a,e,t,m){if(!h(t)||!e||!h(e))return;const was=a.xFollowup;a.xFollowup=true;try{P(a,e,t,m)}finally{a.xFollowup=was}}
 function __xOffering(a,e){if((e.counters.xOffering||0)>=3)return;e.counters.xOffering=(e.counters.xOffering||0)+1;e.hp*=.75;for(const c of __xSide(a,e))if(c!==e&&!c.flags.v26NoBuffTurns)c.damage*=1.2;b(a,e,"Festive Offering "+e.counters.xOffering+"/3.")}
 function __xRevive(a,c,fraction,fullStats=false){const side=a.state.fallen[c.team],idx=side.indexOf(c);if(idx<0||c.flags.xRevived)return;side.splice(idx,1);c.dead=false;c.entered=false;c.abilityOverride=null;c.bonusAbilities=[];c.flags={xRevived:true};c.status={stunned:0,confused:0,burn:0,weakness:false,blind:false,shield:0};c.counters={};if(!fullStats){c.damage*=fraction;c.maxHp*=fraction;c.hp=c.maxHp}else c.hp=c.maxHp*fraction;c.counters.normalDamage=c.damage;c.counters.normalMaxHp=c.maxHp;a.state.teams[c.team].push(c);b(a,c,"Christmas revival without ability.")}
 const __xRevivalAbilities=new Set(["Revive","Beyond The Grave","Divine Ascension","Undead","Immortal","Festival of Light","Echo of the Past","Better Days","Gehenna","Lotus Sutra","Mirror Image","Split In Two","Undying","Unholy Creature","Paradox","Golden Resolve","Supernova"]);
@@ -796,7 +798,7 @@ function __xInit(a){
  __xGuiding(a);
 }
 function __xGuiding(a){if(!a.xActive)return;for(const team of ["Allies","Enemies"]){const list=a.state.teams[team].filter(h);for(const c of list){const count=list.filter(v=>v!==c&&__xHas(a,v,"Guiding Light")).length;const factor=1+.1*count,old=c.counters.xGuiding||1;if(factor!==old){C(c,factor/old);c.counters.xGuiding=factor}}}}
-function __xEntry(a,e){if(!a.xActive||e.flags.xEntered)return;e.flags.xEntered=true;const ability=K(a,e);if(!__xHas(a,e,ability))return;const allies=__xSide(a,e),enemies=__xEnemies(a,e),t=enemies[0],boost=a.state.boosts[e.team];
+function __xEntry(a,e){if(!a.xActive||e.flags.xEntered)return;e.flags.xEntered=true;const ability=K(a,e);if(!__xAbilities.has(ability)||!__xHas(a,e,ability))return;const allies=__xSide(a,e),enemies=__xEnemies(a,e),t=enemies[0],boost=a.state.boosts[e.team];
  switch(ability){
  case "Candlelight":for(const c of enemies)__xStatus(a,c,"burn",1);break;
  case "Sweet Dreams":if(t&&a.rng.next()<.4)__xStatus(a,t,"sleep",1);break;
@@ -885,7 +887,7 @@ function __xAfter(a,e,t,amount){if(!a.xActive||e.team===t.team||amount<=0)return
  }
  if(__xHas(a,t,"Gift of the Present"))ye(t);
 }
-function __xNormalAfter(a,e,t){if(!a.xActive||!h(e)||a.xFollowup)return;const ability=K(a,e),enemies=__xEnemies(a,e);if(!__xHas(a,e,ability))return;
+function __xNormalAfter(a,e,t){if(!a.xActive||!h(e)||a.xFollowup)return;const ability=K(a,e),enemies=__xEnemies(a,e);if(!__xAbilities.has(ability)||!__xHas(a,e,ability))return;
  switch(ability){
  case "Overtime":e.counters.xOvertime=(e.counters.xOvertime||0)+1;if(e.counters.xOvertime%3===0)__xStrike(a,e,t,.7);break;
  case "Locomotive":if((a.state.boosts[e.team].xTurns||0)%2===0){const next=__xSide(a,e).find(c=>c!==e);if(next)__xStrike(a,next,enemies[0],.5)}break;
@@ -908,10 +910,44 @@ function __xDeath(a,c){if(!a.xActive)return;const allies=__xSide(a,c),boost=a.st
 }
 function __xAfterTurn(a,e){if(!a.xActive)return;for(const c of a.state.teams[e.team]){if(c.counters.xBlind>0&&!--c.counters.xBlind)c.status.blind=false;if(c.counters.xNoHeal>0)c.counters.xNoHeal--;if(__xHas(a,c,"Gift of the Present"))ye(c)}}
 
+
+// Christmas server pool and scaling are unavailable in the client export.
+// Explicit estimate: regular rarity budget with 3x growth; 5x generated power.
+// Uniform among eligible Christmas cards, excluding summon-only, bosses and present-hunt exclusives.
+// User-calibrated stat factor and optional explicit observed pool are supported.
+function __xEnemiesForFloor(floor,seed,opts={}){
+ const banCap=Math.max(0,Math.min(100,Math.floor(Number(opts.christmasBanCap)||0)));
+ const banned=new Set((opts.bannedCardNames||[]).slice(0,banCap));
+ const budget=3000+40*Math.pow(Math.max(1,floor),2.75)*3;
+ const factor=Math.max(.01,Math.min(100,Number(opts.christmasEnemyFactor)||1));
+ const power=Math.ceil(Math.sqrt(budget*2)*5*factor);
+ const explicit=Array.isArray(opts.christmasEnemyPool)&&opts.christmasEnemyPool.length?new Set(opts.christmasEnemyPool):null;
+ const available=[...__xCards,...__xReturning].filter(c=>!c.summonOnly&&!banned.has(c.name)&&(explicit?explicit.has(c.name):!c.unobtainable&&!c.xmasBossSlot&&!c.presentHunt));
+ let eligible=available.filter(c=>oe(c)*ne(c)<budget);
+ if(!eligible.length)eligible=available.filter(c=>c.rarity===Math.min(...available.map(v=>v.rarity)));
+ if(!eligible.length)throw Error("Christmas enemy pool is empty after bans. Add observed enemies or remove bans.");
+ const rng=new J(seed);return Array.from({length:4},()=>{const card=eligible[Math.floor(rng.next()*eligible.length)];return {card,power,attack:power/2,health:power*(card.hpMultiplier||1)}});
+}
+function __xRewardResult(result,runs,request){
+ const start=Math.max(1,Math.floor(Number(request.startFloor)||1)),mult=Math.max(1,Math.min(10,Number(request.packRewardMultiplier)||1));
+ const clears=death=>Math.max(0,Math.floor(death)-start);
+ const packs=death=>Math.max(0,pe(Math.floor(death)-1)-pe(start-1))*5*mult;
+ const shards=death=>clears(death)*.00005;
+ const prob=death=>-Math.expm1(clears(death)*Math.log1p(-.00005));
+ result.christmasMode=true;result.hardMode=false;result.trusted=false;
+ result.christmasEstimate=true;result.christmasEnemyFactor=Number(request.christmasEnemyFactor)||1;
+ result.christmasBanCap=Number(request.christmasBanCap)||0;
+ result.auraPackLow=packs(result.estimatedFloorLow);result.auraPackMedian=packs(result.medianFloor);result.auraPackHigh=packs(result.estimatedFloorHigh);
+ result.totalSimulatedPacks=runs.reduce((n,r)=>n+packs(r.deathFloor),0);
+ result.potionRewards=null;
+ result.christmasRewards={meteorExpected:runs.reduce((n,r)=>n+shards(r.deathFloor),0)/runs.length,meteorChance:runs.reduce((n,r)=>n+prob(r.deathFloor),0)/runs.length,totalMeteorExpected:runs.reduce((n,r)=>n+shards(r.deathFloor),0),lootLuckMult:5,unknownPotionOdds:true};
+ return result;
+}
+
 self.onmessage=async a=>{let e=a.data,s=performance.now();try{__xMode=e.christmasMode===true;__redGemMultiplier=1+Math.max(0,Math.min(100,Number(e.gemPveBonus)||0))/100;__accessoryPveMultiplier=1+__accessoryPveBonus(e.accessories,e.extraAccessorySlot)/100;if(e.kind==="battle-replay"){
  const floor=Math.max(1,Math.min(1000000,Math.floor(Number(e.floor)||1)));
  const seed=Number(e.runSeed)||1,fs=Pi(seed,floor),battleSeed=fs^1374496523;
- const enemies=qe(floor,fs,e.bannedCardNames,e.rebanLegacyDepths,e.hardMode?10:1);
+ const enemies=e.christmasMode?__xEnemiesForFloor(floor,fs,e):qe(floor,fs,e.bannedCardNames,e.rebanLegacyDepths,e.hardMode?10:1);
  const result=Ee(e.loadout,enemies,battleSeed,Ri,true,true);
  self.postMessage({id:e.id,ok:true,elapsedMs:performance.now()-s,
   result:{debug:result.debug,winner:result.winner,turns:result.turns,

@@ -1,6 +1,6 @@
 {
   "source": "Christmas Update cared rng.rbxlx — Cards/Christmas2026, Abilities, AuraCards, Christmas2026/Config, Relics/RelicUpgrades",
-  "status": "Staged data; new combat effects not yet implemented. Do not add to live simulation until validated.",
+  "status": "Integrated in Christmas development branch. Source-backed definitions; description-derived abilities and experimental enemy/drop model are not live-parity verified.",
   "depths": {
     "statMult": 5,
     "growthMult": 3,
@@ -1806,6 +1806,7 @@
   "sourceNotes": [
     "Christmas2026.Config.Weathers MutationStat values control combat power; WeatherMults values of 2 are rarity divisors, not combat stat multipliers.",
     "ChristmasClient obtains exact enemy pool and per-floor drop odds from server DepthsState; neither is in the client dump.",
-    "GuideContent xmas_depths confirms Normal rewards with Christmas Weather Potion and Christmas Aura Packs substituted."
+    "GuideContent xmas_depths confirms Normal rewards with Christmas Weather Potion and Christmas Aura Packs substituted.",
+    "Returning Christmas card stat definitions are in the global Cards module, so they apply to both main-world Depths and Christmas Depths. WorldWeather only aliases event weather labels."
   ]
 }
